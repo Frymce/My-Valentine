@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#e84979">
+  <title>Le Oui Silencieux</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #fdf2f5;
+      --fg: #3b1a25;
+      --primary: #e84979;
+      --primary-fg: #ffffff;
+      --secondary: #f5dce5;
+      --muted: #9e7a87;
+      --muted-light: rgba(158, 122, 135, 0.6);
+      --border: #eecdd8;
+      --radius: 1rem;
+    }
+
+    body {
+      font-family: 'Quicksand', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100svh;
+      overflow: hidden;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+
+    @keyframes pulse-soft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    @keyframes heart-fall {
+      0%   { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+    @keyframes scale-in {
+      0%   { transform: scale(0); opacity: 0; }
+      50%  { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* ---------- GAME SCREEN ---------- */
+    #game {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100svh;
+      gap: 2.5rem;
+      padding: 3rem 1.5rem;
+      overflow: hidden;
+    }
+
+    .bg-heart {
+      position: absolute;
+      font-size: 1.5rem;
+      opacity: 0.15;
+      animation: float 3s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @media (min-width: 768px) {
+      .bg-heart { font-size: 2.2rem; }
+    }
+
+    .big-heart {
+      font-size: 4.5rem;
+      animation: pulse-soft 2s ease-in-out infinite;
+      line-height: 1;
+    }
+
+    @media (min-width: 768px) {
+      .big-heart { font-size: 7rem; }
+    }
+
+    .question {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2rem;
+      font-weight: 700;
+      text-align: center;
+      text-wrap: balance;
+      line-height: 1.3;
+    }
+
+    @media (min-width: 768px) {
+      .question { font-size: 3.2rem; }
+    }
+
+    @media (min-width: 1024px) {
+      .question { font-size: 4rem; }
+    }
+
+    .sub-text {
+      text-align: center;
+      font-size: 1.125rem;
+      color: var(--muted);
+    }
+
+    .buttons {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+
+    .btn-yes {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border: none;
+      padding: 1rem 2.5rem;
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: 'Quicksand', sans-serif;
+      border-radius: var(--radius);
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(232, 73, 121, 0.25);
+      animation: pulse-soft 2s ease-in-out infinite;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .btn-yes:hover {
+      transform: scale(1.05);
+      box-shadow: 0 12px 32px rgba(232, 73, 121, 0.35);
+    }
+
+    .btn-yes:active {
+      transform: scale(0.95);
+    }
+
+    .btn-no {
+      background: var(--secondary);
+      color: var(--muted);
+      border: 2px solid var(--border);
+      padding: 1rem 2rem;
+      font-size: 1.125rem;
+      font-weight: 600;
+      font-family: 'Quicksand', sans-serif;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: transform 0.15s ease-out;
+      z-index: 50;
+    }
+
+    .btn-no.escaped {
+      position: fixed;
+    }
+
+    .timer-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      position: relative;
+      z-index: 10;
+    }
+
+    .timer-container {
+      width: 100%;
+      max-width: 28rem;
+      border-radius: 9999px;
+      background: var(--secondary);
+      overflow: hidden;
+    }
+
+    .timer-bar {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(232, 73, 121, 0.4);
+      width: 0%;
+      transition: width 1s linear;
+    }
+
+    .hint {
+      font-size: 0.875rem;
+      color: var(--muted-light);
+      text-align: center;
+      animation: scale-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      display: none;
+    }
+
+    .hint.visible {
+      display: block;
+    }
+
+    /* ---------- CELEBRATION SCREEN ---------- */
+    #celebration {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(253, 242, 245, 0.95);
+      backdrop-filter: blur(4px);
+    }
+
+    #celebration.active {
+      display: flex;
+    }
+
+    #hearts-rain {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    #hearts-rain span {
+      position: absolute;
+      animation: heart-fall forwards;
+    }
+
+    .celebration-content {
+      position: relative;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .celebration-heart {
+      font-size: 5rem;
+      animation: scale-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      line-height: 1;
+    }
+
+    @media (min-width: 768px) {
+      .celebration-heart { font-size: 8rem; }
+    }
+
+    .celebration-title {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      animation: scale-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation-delay: 0.3s;
+    }
+
+    @media (min-width: 768px) {
+      .celebration-title { font-size: 3.8rem; }
+    }
+
+    .celebration-sub {
+      font-size: 1.25rem;
+      color: var(--muted);
+      animation: scale-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation-delay: 0.6s;
+    }
+
+    @media (min-width: 768px) {
+      .celebration-sub { font-size: 1.5rem; }
+    }
+
+    .celebration-emojis {
+      display: flex;
+      gap: 0.75rem;
+      font-size: 2.2rem;
+      margin-top: 1rem;
+      animation: scale-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation-delay: 1s;
+    }
+
+    .celebration-emojis span {
+      animation: float 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== GAME SCREEN ==================== -->
+  <main id="game">
+    <span class="bg-heart" style="left:10%;top:15%;animation-delay:0s;animation-duration:3s">&#10084;&#65039;</span>
+    <span class="bg-heart" style="left:30%;top:40%;animation-delay:0.7s;animation-duration:3.5s">&#128149;</span>
+    <span class="bg-heart" style="left:50%;top:15%;animation-delay:1.4s;animation-duration:4s">&#128151;</span>
+    <span class="bg-heart" style="left:70%;top:65%;animation-delay:2.1s;animation-duration:4.5s">&#129651;</span>
+    <span class="bg-heart" style="left:90%;top:25%;animation-delay:2.8s;animation-duration:5s">&#128150;</span>
+
+    <div class="big-heart" role="img" aria-label="coeur">&#128157;</div>
+
+    <h1 class="question">Est-ce que tu veux &ecirc;tre ma Valentine&nbsp;?</h1>
+    <p class="sub-text">Choisis bien... ou pas &#128527;</p>
+
+    <div class="buttons">
+      <button class="btn-yes" id="btnYes">Oui ! &#10084;&#65039;</button>
+      <button class="btn-no" id="btnNo">Non</button>
+    </div>
+
+    <div class="timer-wrapper">
+      <div class="timer-container">
+        <div class="timer-bar" id="timerBar"></div>
+      </div>
+      <p class="hint" id="hint">Le silence est aussi une r&eacute;ponse... &#9203;</p>
+    </div>
+  </main>
+
+  <!-- ==================== CELEBRATION SCREEN ==================== -->
+  <div id="celebration">
+    <div id="hearts-rain"></div>
+    <div class="celebration-content">
+      <div class="celebration-heart" role="img" aria-label="coeur">&#128150;</div>
+      <h1 class="celebration-title">Je savais que tu dirais oui</h1>
+      <p class="celebration-sub">Mon c&#339;ur est tout &agrave; toi...</p>
+      <div class="celebration-emojis">
+        <span style="animation-delay:0s">&#10084;&#65039;</span>
+        <span style="animation-delay:0.3s">&#129392;</span>
+        <span style="animation-delay:0.6s">&#128149;</span>
+        <span style="animation-delay:0.9s">&#128536;</span>
+        <span style="animation-delay:1.2s">&#128151;</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var TOTAL_SECONDS = 30;
+      var MESSAGES = [
+        "Non",
+        "T'es s\u00fbre ?",
+        "Vraiment ?",
+        "Penses-y encore...",
+        "Non non non !",
+        "Mauvais choix !",
+        "Essaie encore \uD83D\uDE0F",
+        "Impossible !",
+        "Jamais !",
+        "Haha non !"
+      ];
+      var HEART_EMOJIS = [
+        "\u2764\uFE0F", "\uD83D\uDC95", "\uD83D\uDC96",
+        "\uD83D\uDC97", "\uD83D\uDC93", "\uD83D\uDC98",
+        "\uD83D\uDC9D", "\uD83E\uDE77"
+      ];
+
+      var elapsed = 0;
+      var escapeCount = 0;
+      var hasEscaped = false;
+      var accepted = false;
+      var timerInterval = null;
+
+      var btnYes = document.getElementById("btnYes");
+      var btnNo = document.getElementById("btnNo");
+      var timerBar = document.getElementById("timerBar");
+      var hint = document.getElementById("hint");
+      var gameScreen = document.getElementById("game");
+      var celebrationScreen = document.getElementById("celebration");
+      var heartsRain = document.getElementById("hearts-rain");
+
+      // Timer
+      function startTimer() {
+        timerInterval = setInterval(function () {
+          elapsed++;
+          timerBar.style.width = (elapsed / TOTAL_SECONDS) * 100 + "%";
+
+          if (elapsed >= 15 && !accepted) {
+            hint.classList.add("visible");
+          }
+
+          if (elapsed >= TOTAL_SECONDS) {
+            triggerCelebration();
+          }
+        }, 1000);
+      }
+
+      // Celebration
+      function triggerCelebration() {
+        if (accepted) return;
+        accepted = true;
+        clearInterval(timerInterval);
+        gameScreen.style.display = "none";
+        celebrationScreen.classList.add("active");
+        spawnHearts();
+      }
+
+      function spawnHearts() {
+        for (var i = 0; i < 40; i++) {
+          var span = document.createElement("span");
+          span.textContent = HEART_EMOJIS[Math.floor(Math.random() * HEART_EMOJIS.length)];
+          span.style.left = Math.random() * 100 + "%";
+          span.style.fontSize = (Math.random() * 24 + 16) + "px";
+          span.style.animationDelay = (Math.random() * 4) + "s";
+          span.style.animationDuration = (Math.random() * 3 + 3) + "s";
+          heartsRain.appendChild(span);
+        }
+      }
+
+      // Yes button
+      btnYes.addEventListener("click", triggerCelebration);
+
+      // No button - flee
+      function fleeButton() {
+        var rect = btnNo.getBoundingClientRect();
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var maxX = vw - rect.width - 20;
+        var maxY = vh - rect.height - 20;
+
+        if (!hasEscaped) {
+          hasEscaped = true;
+          btnNo.classList.add("escaped");
+        }
+
+        btnNo.style.left = (Math.random() * maxX) + "px";
+        btnNo.style.top = (Math.random() * maxY) + "px";
+
+        escapeCount++;
+        btnNo.textContent = MESSAGES[Math.min(escapeCount, MESSAGES.length - 1)];
+      }
+
+      btnNo.addEventListener("mouseenter", fleeButton);
+
+      btnNo.addEventListener("touchstart", function (e) {
+        e.preventDefault();
+        if (escapeCount > 5) {
+          triggerCelebration();
+        } else {
+          fleeButton();
+        }
+      });
+
+      btnNo.addEventListener("click", fleeButton);
+
+      // Start
+      startTimer();
+    })();
+  </script>
+</body>
+</html>
